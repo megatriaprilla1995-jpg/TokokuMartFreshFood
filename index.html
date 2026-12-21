@@ -268,6 +268,45 @@ function rupiah(n){
   return "Rp " + n.toLocaleString("id-ID");
 }
 
+// Daftar nama foto yang benar-benar tersedia di GitHub
+const availableProductImages = ["abon-padasuka.jpg", "adonan-bakso.jpg", "arla-keju-mozarella.jpg", "ayam-giling.jpg", "ayam-marinasi.jpg", "ayoma-kornet-koin.jpg", "ayoma-rolade.jpg", "bambina-cheese.jpg", "bambina-mentai.jpg", "bambina-salad-dressing.jpg", "baso-ikan-bahari.jpg", "beef-slice.jpg", "beefslice-box.jpg", "beefslice-marinasi.jpg", "bento-premium.jpg", "bola-susu.jpg", "bumbu-bakar-serbaguna.jpg", "cedea-bakso-ikan-pedas.jpg", "cedea-bakso-ikan-sayur.jpg", "cedea-chikuwa.jpg", "cedea-crabstick.jpg", "cedea-dumpling-cheese.jpg", "cedea-fish-roll.jpg", "cedea-narutomaki.jpg", "chicken-katsu-premium.jpg", "chicken-slice.jpg", "chilli-oil.jpg", "cumi-frozen-1kg.jpg", "daging-sapi-cincang.jpg", "delies-corndog-full-moza-sosis.jpg", "delies-corndog-full-moza.jpg", "delies-moza-stik.jpg", "delimax-smoke-beef.jpg", "dendeng-ayam-DW.jpg", "dimsum-tulang-rangu.jpg", "dori-frozen.jpg", "ebi-furai-XL.jpg", "fiesta-ayam-matah.jpg", "fiesta-ayam-rendang.jpg", "fiesta-beef-rendang.jpg", "fiesta-blackpepper.jpg", "fiesta-bulgogi.jpg", "fiesta-chicken-rujak.jpg", "fiesta-chicken-teriyaki.jpg", "fiesta-yakiniku.jpg", "freshtize.jpg", "fruity-pouch.jpg", "giziplus-bakso-ikan-mix.jpg", "giziplus-dumpling.jpg", "gochujang.jpg", "grill-pan-lipat.jpg", "grill-pan-yakiniku.jpg", "gummi.jpg", "gyoza-full-daging.jpg", "hana-katsuobushi.jpg", "hemato-burger.jpg", "hemato-nugget.jpg", "hot-wheels.jpg", "indomilk-pouch.jpg", "kanzler-single-1box.jpg", "kanzler-singlr.jpg", "kentang-hose.jpg", "kentang-max.jpg", "kentang-yomas.jpg", "kerang-mix-1kg.jpg", "kerang-mix-ekonomis.jpg", "kimbo.jpg", "kimchi.jpg", "kingfish-mix-seafood-1kg.jpg", "kingfish-mix-seafood-500gr.jpg", "kuaci-rebo.jpg", "kulit-kebab.jpg", "lezza.jpg", "milo-cube.jpg", "minyak-amago-2L.jpg", "minyak-telon-my-baby.jpg", "minyak-tropical-2L.jpg", "mitoha.jpg", "my-baby-set.jpg", "my-taste.jpg", "nori-curah.jpg", "nori-tabur.jpg", "nugget-champ-boboiboy.jpg", "nugget-richeese-karaage.jpg", "nugget-richeese.jpg", "pakden.jpg", "pastel-ragout.jpg", "pentol-ayam.jpg", "persodaan.jpg", "pocky-set.jpg", "quaker-oats.jpg", "sagu-keju-1L.jpg", "saikoro-yomas.jpg", "saos-dua-belibis.jpg", "sapi-marinasi.jpg", "sate-suki.jpg", "serba-24000.jpg", "so-eco.jpg", "so-good-mac-n-cheese.jpg", "so-good-spicy-wing.jpg", "sonice-crispy-bubble.jpg", "sosis-hotel.jpg", "sosis-richeese.jpg", "spicy-wings-200gr.jpg", "squishy-anomali.jpg", "suki-mix-reguler.jpg", "tahu-bakso.jpg", "teh-botol-sosro-200ml.jpg", "teh-pucuk.jpg", "teman-laut.jpg", "tetelan-sapi.jpg", "tokpoki.jpg", "tulang-rangu.jpg", "udang-kribo.jpg", "ultra-freshmilk-1L.jpg", "ultra-grill-pan.jpg"];
+
+function makeSlug(value){
+  return value.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function findProductImage(product){
+  // Jika suatu produk diberi nama file khusus lewat properti image, gunakan itu.
+  if(product.image){
+    const custom = product.image.toLowerCase().endsWith(".jpg") ? product.image : product.image + ".jpg";
+    if(availableProductImages.includes(custom)) return custom;
+  }
+
+  const productSlug = makeSlug(product.name);
+  const exact = productSlug + ".jpg";
+  if(availableProductImages.includes(exact)) return exact;
+
+  // Cocokkan nama produk dengan nama foto yang tersedia.
+  const productWords = new Set(productSlug.split("-").filter(w => w.length > 2 && !/^\d+$/.test(w)));
+  let bestFile = null;
+  let bestScore = 0;
+
+  for(const file of availableProductImages){
+    const fileSlug = makeSlug(file.replace(/\\.jpg$/i, ""));
+    const fileWords = new Set(fileSlug.split("-").filter(w => w.length > 2 && !/^\d+$/.test(w)));
+    if(!fileWords.size) continue;
+    let overlap = 0;
+    for(const word of fileWords) if(productWords.has(word)) overlap++;
+    const score = overlap / Math.max(productWords.size, fileWords.size);
+    if(score > bestScore){ bestScore = score; bestFile = file; }
+  }
+
+  // Ambang batas untuk menghindari memasang foto produk yang terlalu berbeda.
+  return bestScore >= 0.5 ? bestFile : null;
+}
+
 function renderProducts(){
   const q = document.getElementById("search").value.toLowerCase().trim();
   const list = products.filter(p =>
@@ -277,11 +316,14 @@ function renderProducts(){
 
   document.getElementById("products").innerHTML = list.map(p => {
     const index = products.indexOf(p);
-    const imageName = p.image || p.name.toLowerCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const imageFile = findProductImage(p);
+    const imageUrl = imageFile
+      ? "https://raw.githubusercontent.com/megatriaprilla1995-jpg/TokokuMartFreshFood/main/" + encodeURIComponent(imageFile)
+      : "";
     return `<div class="product">
-      <div class="photo"><img src="./${imageName}.jpg" alt="${p.name}" onerror="this.replaceWith(document.createTextNode('${p.emoji || "🛍️"}'))"></div>
+      <div class="photo">${imageUrl
+        ? `<img src="${imageUrl}" alt="${p.name}" onerror="this.replaceWith(document.createTextNode('${p.emoji || "🛍️"}'))">`
+        : (p.emoji || "🛍️")}</div>
       <h3>${p.name}</h3>
       <div class="price">${rupiah(p.price)}</div>
       <small>${p.category}</small><br><br>
