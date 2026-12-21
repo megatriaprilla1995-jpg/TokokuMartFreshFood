@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -11,20 +10,24 @@ body{margin:0;font-family:Arial,sans-serif;background:#f7f8f5;color:#26352b}
 header{background:#176b43;color:white;padding:25px 18px}
 header h1{margin:0;font-size:25px}
 header p{margin:8px 0 0;font-size:14px}
-main{max-width:850px;margin:auto;padding:18px}
-input{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:15px;margin-bottom:15px}
+main{max-width:900px;margin:auto;padding:18px}
+input,textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;font-size:15px;margin:0 0 12px;font-family:inherit}
+textarea{min-height:76px;resize:vertical}
 h2{font-size:20px}
 #products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .product{background:white;border-radius:13px;padding:13px;box-shadow:0 2px 8px #0000000c}
-.photo{height:105px;background:#edf3ed;border-radius:9px;display:grid;place-items:center;font-size:42px}
+.photo{height:150px;background:#edf3ed;border-radius:9px;display:grid;place-items:center;font-size:42px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:contain;display:block}
 .product h3{font-size:15px;margin:10px 0 5px}
 .price{color:#176b43;font-weight:bold;margin-bottom:10px}
 button{border:0;border-radius:9px;padding:11px;background:#176b43;color:white;font-weight:bold;cursor:pointer}
 .product button{width:100%}
 .cart{background:white;padding:16px;border-radius:13px;margin-top:22px}
-.cart-item{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}
-.cart-item button{padding:5px 9px;background:#e9eee9;color:#26352b}
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eee;font-size:14px}
+.cart-item button{padding:5px 10px;background:#e9eee9;color:#26352b;margin-left:4px}
 .total{font-size:18px;font-weight:bold;margin:16px 0}
+.customer-info{background:#f7f8f5;border-radius:12px;padding:14px;margin-top:18px}
+.customer-info h3{margin:0 0 12px}
 #checkout{width:100%;background:#16834a;padding:14px;font-size:16px}
 footer{text-align:center;color:#777;font-size:12px;padding:25px}
 @media(min-width:650px){#products{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -42,97 +45,26 @@ footer{text-align:center;color:#777;font-size:12px;padding:25px}
 <div id="products"></div>
 
 <section class="cart">
-<h2>Keranjang Belanja</h2>
-<div id="cartItems">Belum ada produk dipilih.</div>
-<div class="total" id="total">Total: Rp0</div>
-<button id="checkout" onclick="checkout()">Pesan via WhatsApp</button>
+  <h2>Keranjang Belanja</h2>
+  <div id="cartItems">Belum ada produk dipilih.</div>
+  <div class="total" id="total">Total: Rp0</div>
+
+  <div class="customer-info">
+    <h3>Data Pemesan</h3>
+    <input id="customerName" type="text" placeholder="Nama pemesan *">
+    <textarea id="customerAddress" placeholder="Alamat lengkap *"></textarea>
+    <input id="customerPhone" type="tel" placeholder="Nomor HP (opsional)">
+    <textarea id="customerNote" placeholder="Catatan pesanan (opsional)"></textarea>
+  </div>
+  <button id="checkout" onclick="checkout()">Pesan via WhatsApp</button>
 </section>
 </main>
 
 <footer>Terima kasih sudah berbelanja di TokokuMartFreshFood ❤️</footer>
 
 <script>
-// EDIT PRODUK DI BAGIAN INI
-const products = [
- {name:"Contoh Frozen Food",price:25000,category:"Frozen Food",emoji:"🧆"},
- {name:"Contoh Daging",price:45000,category:"Daging",emoji:"🥩"},
- {name:"Contoh Snack",price:15000,category:"Snack",emoji:"🍟"}
-];
-
-// GANTI DENGAN NOMOR WHATSAPP BISNIS
-const whatsappNumber = "6282120979117";
-
-let cart = {};
-
-function rupiah(n){
- return "Rp"+n.toLocaleString("id-ID");
-}
-
-function renderProducts(){
- const q=document.getElementById("search").value.toLowerCase();
- const list=products.filter(p=>p.name.toLowerCase().includes(q));
- document.getElementById("products").innerHTML=list.map((p,i)=>{
-  const index=products.indexOf(p);
-  return `<div class="product">
-   <div class="photo">${p.emoji||"🛍️"}</div>
-   <h3>${p.name}</h3>
-   <div class="price">${rupiah(p.price)}</div>
-   <small>${p.category}</small><br><br>
-   <button onclick="addToCart(${index})">+ Tambah</button>
-  </div>`;
- }).join("");
- if(!list.length)document.getElementById("products").innerHTML="Produk tidak ditemukan.";
-}
-
-function addToCart(i){
- cart[i]=(cart[i]||0)+1;
- renderCart();
-}
-
-function changeQty(i,amount){
- cart[i]+=amount;
- if(cart[i]<=0)delete cart[i];
- renderCart();
-}
-
-function renderCart(){
- let html="",total=0;
- for(const i in cart){
-  const p=products[i],qty=cart[i];
-  total+=p.price*qty;
-  html+=`<div class="cart-item">
-   <span>${p.name}<br>${rupiah(p.price)} × ${qty}</span>
-   <span>
-   <button onclick="changeQty(${i},-1)">−</button>
-   <button onclick="changeQty(${i},1)">+</button>
-   </span></div>`;
- }
- document.getElementById("cartItems").innerHTML=html||"Belum ada produk dipilih.";
- document.getElementById("total").textContent="Total: "+rupiah(total);
-}
-
-function checkout(){
- const items=Object.keys(cart);
- if(!items.length){alert("Keranjang masih kosong!");return;}
- const lines=items.map(i=>`${products[i].name} x ${cart[i]} = ${rupiah(products[i].price*cart[i])}`);
- const total=items.reduce((sum,i)=>sum+products[i].price*cart[i],0);
- const message="Halo, saya mau pesan di TokokuMartFreshFood:%0A%0A"+
- lines.join("%0A")+
- "%0A%0ATotal: "+rupiah(total)+
- "%0A%0AMohon konfirmasi pesanan saya. Terima kasih.";
- if(whatsappNumber==="628xxxxxxxxxx"){
-  alert("Nomor WhatsApp toko belum diatur. Silakan isi nomor WhatsApp di kode website.");
-  return;
- }
- window.open("https://wa.me/"+whatsappNumber+"?text="+message,"_blank");
-}
-
-renderProducts();
-renderCart();
-</script>
-</body>
-</html>
-
+// DAFTAR PRODUK TOKOKUMART FRESHFOOD
+// Untuk mengubah produk/harga, edit daftar di dalam const products ini.
 const products = [
   // FROZEN FOOD & OLAHAN
   {name:"Kentang Vitalia 1kg",price:26500,category:"Frozen Food",emoji:"🍟"},
@@ -149,6 +81,8 @@ const products = [
   {name:"Nugget Kanzler Crispy",price:39000,category:"Frozen Food",emoji:"🍗"},
   {name:"Nugget Champ BoBoiBoy",price:15500,category:"Frozen Food",emoji:"🍗"},
   {name:"Freshtize Chicken Nugget 250gr",price:24000,category:"Frozen Food",emoji:"🍗"},
+  {name:"Freshtize Karage 250gr",price:25500,category:"Frozen Food",emoji:"🍗"},
+  {name:"Freshtize Spicy Wing 250gr",price:29500,category:"Frozen Food",emoji:"🍗"},
   {name:"Hemato Nugget 250gr",price:13000,category:"Frozen Food",emoji:"🍗"},
   {name:"Hemato Reg Nugget 500gr",price:20500,category:"Frozen Food",emoji:"🍗"},
   {name:"Hemato Reg Nugget 1kg",price:37000,category:"Frozen Food",emoji:"🍗"},
@@ -225,8 +159,6 @@ const products = [
   {name:"Fiesta Chicken Rujak",price:40000,category:"Frozen Food",emoji:"🍗"},
   {name:"Fiesta Chicken Teriyaki",price:33500,category:"Frozen Food",emoji:"🍗"},
   {name:"Fiesta Yakiniku",price:45000,category:"Frozen Food",emoji:"🍗"},
-  {name:"Freshtize Karage 250gr",price:25500,category:"Frozen Food",emoji:"🍗"},
-  {name:"Freshtize Spicy Wing 250gr",price:29500,category:"Frozen Food",emoji:"🍗"},
   {name:"Hemato Burger Sapi",price:11500,category:"Frozen Food",emoji:"🍔"},
   {name:"Hemato Burger Sapi Mini 280gr",price:15000,category:"Frozen Food",emoji:"🍔"},
   {name:"Lezza Chicken Katsu 400gr",price:45000,category:"Frozen Food",emoji:"🍗"},
@@ -248,7 +180,7 @@ const products = [
   {name:"So Eco Reg 1kg",price:35000,category:"Frozen Food",emoji:"🍗"},
   {name:"Mdm Ayam Giling",price:32000,category:"Frozen Food",emoji:"🍗"},
 
-  // DAGING
+  // DAGING - harga mengikuti harga tertinggi dari daftar update
   {name:"Chicken Slice 500gr",price:32000,category:"Daging",emoji:"🍗"},
   {name:"Beef Slice 500gr",price:54000,category:"Daging",emoji:"🥩"},
   {name:"Beef Slice Box 500gr",price:55000,category:"Daging",emoji:"🥩"},
@@ -299,6 +231,8 @@ const products = [
   {name:"My Taste Teriyaki 500gr",price:23000,category:"Bahan Makanan",emoji:"🥫"},
   {name:"Nori Curah 200gr",price:25000,category:"Bahan Makanan",emoji:"🍙"},
   {name:"Nori Tabur Original 60gr",price:19000,category:"Bahan Makanan",emoji:"🍙"},
+  {name:"Kulit Kebab 20cm",price:26000,category:"Bahan Makanan",emoji:"🌯"},
+  {name:"Kulit Kebab 25cm",price:31000,category:"Bahan Makanan",emoji:"🌯"},
 
   // SNACK
   {name:"Kuaci Rebo",price:12000,category:"Snack",emoji:"🌻"},
@@ -315,8 +249,6 @@ const products = [
   {name:"Grill Pan Yakiniku",price:78000,category:"Rumah Tangga",emoji:"🍳"},
   {name:"Japanese Bowl + Sumpit",price:21000,category:"Rumah Tangga",emoji:"🥣"},
   {name:"Piring Keramik 8 Inch Motif",price:13500,category:"Rumah Tangga",emoji:"🍽️"},
-  {name:"Kulit Kebab 20cm",price:26000,category:"Bahan Makanan",emoji:"🌯"},
-  {name:"Kulit Kebab 25cm",price:31000,category:"Bahan Makanan",emoji:"🌯"},
 
   // BABY
   {name:"My Baby Set",price:90000,category:"Baby",emoji:"🍼"},
@@ -326,3 +258,128 @@ const products = [
   {name:"Hot Wheels",price:12000,category:"Mainan",emoji:"🚗"},
   {name:"Squishy Anomali",price:15000,category:"Mainan",emoji:"🧸"}
 ];
+
+// NOMOR WHATSAPP TOKO - tetap gunakan nomor yang sudah terpasang
+const whatsappNumber = "6282120979117";
+
+let cart = {};
+
+function rupiah(n){
+  return "Rp " + n.toLocaleString("id-ID");
+}
+
+function renderProducts(){
+  const q = document.getElementById("search").value.toLowerCase().trim();
+  const list = products.filter(p =>
+    p.name.toLowerCase().includes(q) ||
+    p.category.toLowerCase().includes(q)
+  );
+
+  document.getElementById("products").innerHTML = list.map(p => {
+    const index = products.indexOf(p);
+    const imageName = p.image || p.name.toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `<div class="product">
+      <div class="photo"><img src="./${imageName}.jpg" alt="${p.name}" onerror="this.replaceWith(document.createTextNode('${p.emoji || "🛍️"}'))"></div>
+      <h3>${p.name}</h3>
+      <div class="price">${rupiah(p.price)}</div>
+      <small>${p.category}</small><br><br>
+      <button onclick="addToCart(${index})">+ Tambah</button>
+    </div>`;
+  }).join("");
+
+  if(!list.length){
+    document.getElementById("products").innerHTML = "Produk tidak ditemukan.";
+  }
+}
+
+function addToCart(i){
+  cart[i] = (cart[i] || 0) + 1;
+  renderCart();
+}
+
+function changeQty(i, amount){
+  cart[i] = (cart[i] || 0) + amount;
+  if(cart[i] <= 0) delete cart[i];
+  renderCart();
+}
+
+function renderCart(){
+  let html = "";
+  let total = 0;
+
+  for(const i in cart){
+    const p = products[i];
+    const qty = cart[i];
+    total += p.price * qty;
+
+    html += `<div class="cart-item">
+      <span>${p.name}<br>${rupiah(p.price)} × ${qty}</span>
+      <span>
+        <button onclick="changeQty(${i},-1)">−</button>
+        <button onclick="changeQty(${i},1)">+</button>
+      </span>
+    </div>`;
+  }
+
+  document.getElementById("cartItems").innerHTML = html || "Belum ada produk dipilih.";
+  document.getElementById("total").textContent = "Total: " + rupiah(total);
+}
+
+function createOrderNumber(){
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const dateCode = `${yyyy}${mm}${dd}`;
+  const randomCode = Math.floor(10 + Math.random() * 90);
+  return `TMF-${dateCode}-${randomCode}`;
+}
+
+function checkout(){
+  const name = document.getElementById("customerName").value.trim();
+  const address = document.getElementById("customerAddress").value.trim();
+  const phone = document.getElementById("customerPhone").value.trim();
+  const note = document.getElementById("customerNote").value.trim();
+  const items = Object.keys(cart);
+
+  if(!items.length){
+    alert("Keranjang masih kosong!");
+    return;
+  }
+
+  if(!name || !address){
+    alert("Nama pemesan dan alamat lengkap wajib diisi ya!");
+    return;
+  }
+
+  const orderNumber = createOrderNumber();
+  const total = items.reduce((sum, i) => sum + products[i].price * cart[i], 0);
+
+  let message =
+    "*PESANAN TOKOKUMART FRESHFOOD*\n" +
+    "No. Pesanan: " + orderNumber + "\n" +
+    "Nama: " + name + "\n" +
+    "Alamat: " + address + "\n" +
+    "No. HP: " + (phone || "-") + "\n\n" +
+    "*Rincian Pesanan:*\n";
+
+  items.forEach(i => {
+    const p = products[i];
+    message += "- " + p.name + " (" + cart[i] + "x)\n";
+  });
+
+  message += "\nTotal: " + rupiah(total) +
+    "\nCatatan: " + (note || "-") +
+    "\n\nTerima kasih sudah berbelanja di TokokuMartFreshFood ❤️";
+
+  const url = "https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent(message);
+  window.open(url, "_blank");
+}
+
+renderProducts();
+renderCart();
+</script>
+</body>
+</html>
