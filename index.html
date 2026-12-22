@@ -278,33 +278,24 @@ function makeSlug(value){
 }
 
 function findProductImage(product){
-  // Jika suatu produk diberi nama file khusus lewat properti image, gunakan itu.
+  // Hanya tampilkan foto jika nama file cocok secara tepat atau
+  // dicantumkan khusus pada properti image produk. Jangan menebak
+  // foto berdasarkan kemiripan nama karena bisa memasang foto yang salah.
   if(product.image){
-    const custom = product.image.toLowerCase().endsWith(".jpg") ? product.image : product.image + ".jpg";
-    if(availableProductImages.includes(custom)) return custom;
+    const customName = product.image.toLowerCase().endsWith(".jpg")
+      ? product.image.toLowerCase()
+      : (product.image + ".jpg").toLowerCase();
+    const customMatch = availableProductImages.find(file => file.toLowerCase() === customName);
+    if(customMatch) return customMatch;
   }
 
-  const productSlug = makeSlug(product.name);
-  const exact = productSlug + ".jpg";
-  if(availableProductImages.includes(exact)) return exact;
+  const exactName = makeSlug(product.name) + ".jpg";
+  const exactMatch = availableProductImages.find(file => {
+    const normalizedFile = file.toLowerCase();
+    return normalizedFile === exactName;
+  });
 
-  // Cocokkan nama produk dengan nama foto yang tersedia.
-  const productWords = new Set(productSlug.split("-").filter(w => w.length > 2 && !/^\d+$/.test(w)));
-  let bestFile = null;
-  let bestScore = 0;
-
-  for(const file of availableProductImages){
-    const fileSlug = makeSlug(file.replace(/\.jpg$/i, ""));
-    const fileWords = new Set(fileSlug.split("-").filter(w => w.length > 2 && !/^\d+$/.test(w)));
-    if(!fileWords.size) continue;
-    let overlap = 0;
-    for(const word of fileWords) if(productWords.has(word)) overlap++;
-    const score = overlap / Math.max(productWords.size, fileWords.size);
-    if(score > bestScore){ bestScore = score; bestFile = file; }
-  }
-
-  // Ambang batas untuk menghindari memasang foto produk yang terlalu berbeda.
-  return bestScore >= 0.5 ? bestFile : null;
+  return exactMatch || null;
 }
 
 function renderProducts(){
