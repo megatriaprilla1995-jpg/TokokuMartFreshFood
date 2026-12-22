@@ -294,7 +294,7 @@ function findProductImage(product){
   let bestScore = 0;
 
   for(const file of availableProductImages){
-    const fileSlug = makeSlug(file.replace(/\\.jpg$/i, ""));
+    const fileSlug = makeSlug(file.replace(/\.jpg$/i, ""));
     const fileWords = new Set(fileSlug.split("-").filter(w => w.length > 2 && !/^\d+$/.test(w)));
     if(!fileWords.size) continue;
     let overlap = 0;
@@ -318,7 +318,7 @@ function renderProducts(){
     const index = products.indexOf(p);
     const imageFile = findProductImage(p);
     const imageUrl = imageFile
-      ? "https://raw.githubusercontent.com/megatriaprilla1995-jpg/TokokuMartFreshFood/main/" + encodeURIComponent(imageFile)
+      ? "images/" + encodeURIComponent(imageFile)
       : "";
     return `<div class="product">
       <div class="photo">${imageUrl
